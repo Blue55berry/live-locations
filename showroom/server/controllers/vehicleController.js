@@ -1,6 +1,25 @@
+const { validationResult } = require('express-validator');
 const axios = require('axios');
 const Vehicle = require('../models/Vehicle');
 const Showroom = require('../models/Showroom');
+
+// Helper function to calculate distance between two coordinates (Haversine formula)
+function calculateDistance(lat1, lon1, lat2, lon2) {
+  const R = 6371; // Radius of the earth in km
+  const dLat = deg2rad(lat2 - lat1);
+  const dLon = deg2rad(lon2 - lon1);
+  const a = 
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * 
+    Math.sin(dLon/2) * Math.sin(dLon/2); 
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); 
+  const distance = R * c; // Distance in km
+  return distance;
+}
+
+function deg2rad(deg) {
+  return deg * (Math.PI/180);
+}
 
 // Get all vehicles with pagination
 exports.getAllVehicles = async (req, res) => {
@@ -45,9 +64,23 @@ exports.getVehicleById = async (req, res) => {
   }
 };
 
-// Search vehicles
 exports.searchVehicles = async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ errors: errors.array() });
+  }
+
   try {
+    if (Object.keys(req.query).length === 0) {
+      return exports.getAllVehicles(req, res);
+    }
+    const getQueryParam = (param) => {
+      if (Array.isArray(param)) {
+        return param[param.length - 1];
+      }
+      return param;
+    }
+
     const {
       type,
       brand,
@@ -59,6 +92,10 @@ exports.searchVehicles = async (req, res) => {
       distance = 50, // Default 50km radius
       query
     } = req.query;
+
+    const singleMinPrice = getQueryParam(minPrice);
+    const singleMaxPrice = getQueryParam(maxPrice);
+
     
     // Build search filter
     const filter = {};
@@ -68,10 +105,10 @@ exports.searchVehicles = async (req, res) => {
     if (model) filter.model = { $regex: model, $options: 'i' };
     
     // Price range filter
-    if (minPrice !== undefined || maxPrice !== undefined) {
+    if (singleMinPrice !== undefined || singleMaxPrice !== undefined) {
       filter.price = {};
-      if (minPrice !== undefined) filter.price.$gte = Number(minPrice);
-      if (maxPrice !== undefined) filter.price.$lte = Number(maxPrice);
+      if (singleMinPrice !== undefined) filter.price.$gte = Number(singleMinPrice);
+      if (singleMaxPrice !== undefined) filter.price.$lte = Number(singleMaxPrice);
     }
     
     // Full-text search
@@ -113,8 +150,9 @@ exports.searchVehicles = async (req, res) => {
         })
         .limit(50);
       
-      // Calculate distance for each vehicle
-      vehicles = vehicles.map(vehicle => {
+      // Calculate distance for each vehicle and filter
+      const vehiclesWithDistance = [];
+      for (const vehicle of vehicles) {
         const vehicleObj = vehicle.toObject();
         const showroomLocation = vehicle.showroom.location.coordinates;
         
@@ -125,12 +163,15 @@ exports.searchVehicles = async (req, res) => {
           showroomLocation[1], showroomLocation[0]
         );
         
-        vehicleObj.distance = distanceInKm;
-        return vehicleObj;
-      });
+        if (distanceInKm <= distance) {
+          vehicleObj.distance = distanceInKm;
+          vehiclesWithDistance.push(vehicleObj);
+        }
+      }
       
       // Sort by distance
-      vehicles.sort((a, b) => a.distance - b.distance);
+      vehiclesWithDistance.sort((a, b) => a.distance - b.distance);
+      vehicles = vehiclesWithDistance;
     } else {
       // Regular search without location
       vehicles = await Vehicle.find(filter)
@@ -148,17 +189,32 @@ exports.searchVehicles = async (req, res) => {
 
 // Get unique brands for a vehicle type
 exports.getBrands = async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ errors: errors.array() });
+  }
+
   try {
     const { type } = req.query;
 
     if (type === 'car') {
-      const response = await axios.get('https://carapi.app/api/makes');
-      const brands = response.data.data.map(make => make.name);
-      return res.json(brands.sort());
+      try {
+        const response = await axios.get('https://carapi.app/api/makes');
+        const brands = response.data.data.map(make => make.name);
+        return res.json(brands.sort());
+      } catch (error) {
+        console.error('Error fetching car brands from carapi.app:', error.message);
+        return res.status(502).json({ message: 'Error fetching car brands from external API.' });
+      }
     } else if (type === 'bike') {
-      const response = await axios.get('https://www.carqueryapi.com/api/0.3/?cmd=getMakes&type=motorcycle');
-      const brands = response.data.Makes.map(make => make.make_display);
-      return res.json(brands.sort());
+      try {
+        const response = await axios.get('https://www.carqueryapi.com/api/0.3/?cmd=getMakes&type=motorcycle');
+        const brands = response.data.Makes.map(make => make.make_display);
+        return res.json(brands.sort());
+      } catch (error) {
+        console.error('Error fetching bike brands from carqueryapi.com:', error.message);
+        return res.status(502).json({ message: 'Error fetching bike brands from external API.' });
+      }
     }
 
     const filter = type && type !== 'all' ? { type } : {};
@@ -173,17 +229,32 @@ exports.getBrands = async (req, res) => {
 
 // Get unique models for a brand
 exports.getModels = async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ errors: errors.array() });
+  }
+
   try {
     const { type, brand } = req.query;
 
     if (type === 'car' && brand) {
-      const response = await axios.get(`https://carapi.app/api/models?make=${brand}`);
-      const models = response.data.data.map(model => model.name);
-      return res.json(models.sort());
+      try {
+        const response = await axios.get(`https://carapi.app/api/models?make=${brand}`);
+        const models = response.data.data.map(model => model.name);
+        return res.json(models.sort());
+      } catch (error) {
+        console.error('Error fetching car models from carapi.app:', error.message);
+        return res.status(502).json({ message: 'Error fetching car models from external API.' });
+      }
     } else if (type === 'bike' && brand) {
-      const response = await axios.get(`https://www.carqueryapi.com/api/0.3/?cmd=getModels&make=${brand}`);
-      const models = response.data.Models.map(model => model.model_name);
-      return res.json(models.sort());
+      try {
+        const response = await axios.get(`https://www.carqueryapi.com/api/0.3/?cmd=getModels&make=${brand}`);
+        const models = response.data.Models.map(model => model.model_name);
+        return res.json(models.sort());
+      } catch (error) {
+        console.error('Error fetching bike models from carqueryapi.com:', error.message);
+        return res.status(502).json({ message: 'Error fetching bike models from external API.' });
+      }
     }
 
     const filter = {};
@@ -289,7 +360,7 @@ exports.deleteVehicle = async (req, res) => {
     }
     
     await Vehicle.findByIdAndRemove(req.params.id);
-    
+
     res.json({ message: 'Vehicle removed' });
   } catch (error) {
     console.error('Error in deleteVehicle:', error.message);
@@ -297,20 +368,3 @@ exports.deleteVehicle = async (req, res) => {
   }
 };
 
-// Helper function to calculate distance between two coordinates (Haversine formula)
-function calculateDistance(lat1, lon1, lat2, lon2) {
-  const R = 6371; // Radius of the earth in km
-  const dLat = deg2rad(lat2 - lat1);
-  const dLon = deg2rad(lon2 - lon1);
-  const a = 
-    Math.sin(dLat/2) * Math.sin(dLat/2) +
-    Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * 
-    Math.sin(dLon/2) * Math.sin(dLon/2); 
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); 
-  const distance = R * c; // Distance in km
-  return distance;
-}
-
-function deg2rad(deg) {
-  return deg * (Math.PI/180);
-}

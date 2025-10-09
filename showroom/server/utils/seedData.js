@@ -115,6 +115,11 @@ const generateVehicles = (showrooms) => {
               year: 2020 + Math.floor(Math.random() * 4), // 2020-2023
               price: basePrice + Math.floor(Math.random() * variance),
               showroom: showroom._id,
+              images: [
+                `https://placeimg.com/640/480/${type === 'car' ? 'arch' : 'tech'}?t=${Math.random()}`,
+                `https://placeimg.com/640/480/${type === 'car' ? 'arch' : 'tech'}?t=${Math.random()}`,
+                `https://placeimg.com/640/480/${type === 'car' ? 'arch' : 'tech'}?t=${Math.random()}`
+              ],
               description: `The ${brand.name} ${model} offers exceptional performance and reliability. Visit ${showroom.name} for a test drive today.`,
               specifications: {
                 engine: type === 'car' ? '1.5L - 2.0L' : '150cc - 200cc',

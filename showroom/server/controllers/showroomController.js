@@ -82,16 +82,40 @@ exports.getShowroomById = async (req, res) => {
   }
 };
 
+// Get all vehicles for a showroom
+exports.getShowroomVehicles = async (req, res) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
+
+    const vehicles = await Vehicle.find({ showroom: req.params.id })
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit);
+
+    const total = await Vehicle.countDocuments({ showroom: req.params.id });
+
+    res.json({
+      vehicles,
+      totalPages: Math.ceil(total / limit),
+      currentPage: page
+    });
+  } catch (error) {
+    console.error('Error in getShowroomVehicles:', error.message);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
 // Get nearby showrooms
 exports.getNearbyShowrooms = async (req, res) => {
   try {
     const { lat, lng, distance = 25, vehicleType, brand } = req.query;
-    
+
     if (!lat || !lng) {
       return res.status(400).json({ message: 'Location coordinates are required' });
     }
-    
-    // Find nearby showrooms
+
     let query = {
       location: {
         $near: {
@@ -103,72 +127,20 @@ exports.getNearbyShowrooms = async (req, res) => {
         }
       }
     };
-    
-    // Filter by vehicle type
+
     if (vehicleType && vehicleType !== 'all') {
       query.vehicleTypes = vehicleType;
     }
-    
-    let showrooms = await Showroom.find(query);
-    
-    // Calculate distance for each showroom
-    showrooms = showrooms.map(showroom => {
-      const showroomObj = showroom.toObject();
-      const showroomLocation = showroom.location.coordinates;
-      
-      // Calculate distance using Haversine formula
-      const userLocation = [parseFloat(lng), parseFloat(lat)];
-      const distanceInKm = calculateDistance(
-        userLocation[1], userLocation[0],
-        showroomLocation[1], showroomLocation[0]
-      );
-      
-      showroomObj.distance = distanceInKm;
-      return showroomObj;
-    });
-    
-    // Get additional information for each showroom
-    const showroomsWithDetails = await Promise.all(showrooms.map(async (showroom) => {
-      try {
-        // Get vehicle count
-        let vehicleQuery = { showroom: showroom._id };
-        
-        if (brand) {
-          vehicleQuery.brand = { $regex: brand, $options: 'i' };
-        }
-        
-        const vehicleCount = await Vehicle.countDocuments(vehicleQuery);
-        
-        // Skip showrooms with no matching vehicles if brand is specified
-        if (brand && vehicleCount === 0) {
-          return null;
-        }
-        
-        // Get popular brands in this showroom
-        const brandsAggregate = await Vehicle.aggregate([
-          { $match: { showroom: showroom._id } },
-          { $group: { _id: '$brand', count: { $sum: 1 } } },
-          { $sort: { count: -1 } },
-          { $limit: 5 }
-        ]);
-        
-        const popularBrands = brandsAggregate.map(item => item._id);
-        
-        return {
-          ...showroom,
-          vehicleCount,
-          popularBrands
-        };
-      } catch (error) {
-        console.error(`Error processing showroom ${showroom._id}:`, error);
-        return null;
-      }
-    }));
-    
-    // Filter out null values (showrooms with no matching vehicles)
-    const filteredShowrooms = showroomsWithDetails.filter(showroom => showroom !== null);
-    
-    res.json(filteredShowrooms);
+
+    if (brand) {
+      const vehicles = await Vehicle.find({ brand: { $regex: brand, $options: 'i' } }).distinct('showroom');
+      query._id = { $in: vehicles };
+    }
+
+    const showrooms = await Showroom.find(query);
+
+    res.set('Cache-Control', 'no-store');
+    res.json(showrooms);
   } catch (error) {
     console.error('Error in getNearbyShowrooms:', error.message);
     res.status(500).json({ message: 'Server error' });
