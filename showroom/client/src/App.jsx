@@ -21,33 +21,37 @@ import NotFound from './pages/NotFound';
 // Components
 import ProtectedRoute from './components/ProtectedRoute';
 
+import { ComparisonProvider } from './contexts/ComparisonContext';
+
 function App() {
   return (
     <AuthProvider>
-      <Router>
-        <Toaster position="top-right" />
-        <Routes>
-          <Route path="/" element={<MainLayout />}>
-            <Route index element={<Home />} />
-            <Route path="register" element={<Registration />} />
-            <Route path="login" element={<Login />} />
-            <Route path="search" element={<VehicleSearch />} />
-            <Route path="showrooms" element={<ShowroomLocator />} />
-            <Route path="compare" element={<VehicleComparison />} />
-            <Route
-              path="manage-showroom"
-              element={
-                <ProtectedRoute requiredRole="dealer">
-                  <ShowroomManagement />
-                </ProtectedRoute>
-              }
-            />
-            <Route path="vehicle/:id" element={<VehicleDetails />} />
-            <Route path="showroom/:id" element={<ShowroomDetails />} />
-            <Route path="*" element={<NotFound />} />
-          </Route>
-        </Routes>
-      </Router>
+      <ComparisonProvider>
+        <Router>
+          <Toaster position="top-right" />
+          <Routes>
+            <Route path="/" element={<MainLayout />}>
+              <Route index element={<Home />} />
+              <Route path="register" element={<Registration />} />
+              <Route path="login" element={<Login />} />
+              <Route path="search" element={<VehicleSearch />} />
+              <Route path="showrooms" element={<ShowroomLocator />} />
+              <Route path="compare" element={<VehicleComparison />} />
+              <Route
+                path="manage-showroom"
+                element={
+                  <ProtectedRoute requiredRole="dealer">
+                    <ShowroomManagement />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="vehicle/:id" element={<VehicleDetails />} />
+              <Route path="showroom/:id" element={<ShowroomDetails />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </Router>
+      </ComparisonProvider>
     </AuthProvider>
   );
 }

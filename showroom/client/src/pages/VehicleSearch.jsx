@@ -1,11 +1,13 @@
 // client/src/pages/VehicleSearch.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import vehicleService from '../services/vehicleService';
 import { getUserLocation, getDefaultLocation } from '../utils/mapUtils';
 import toast from 'react-hot-toast';
+import { useComparison } from '../contexts/ComparisonContext';
 
 const VehicleSearch = () => {
+  const { selectedVehicles, toggleComparison } = useComparison();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useState({
@@ -26,6 +28,8 @@ const VehicleSearch = () => {
   const [totalResults, setTotalResults] = useState(0);
   const [sortBy, setSortBy] = useState('distance'); // 'distance', 'price-asc', 'price-desc'
   
+  const initialSearchPerformed = useRef(false);
+
   // Parse query params from URL on initial load
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -44,6 +48,8 @@ const VehicleSearch = () => {
         params.get('minPrice') ? parseInt(params.get('minPrice')) : 0,
         params.get('maxPrice') ? parseInt(params.get('maxPrice')) : 10000000
       ];
+    } else {
+      initialParams.priceRange = [0, 10000000];
     }
     
     setSearchParams(initialParams);
@@ -54,11 +60,14 @@ const VehicleSearch = () => {
     // Load brands
     loadBrands(initialParams.type);
     
-    // If there are search params, perform search
-    if (params.toString()) {
-      handleSearch(initialParams);
-    }
   }, [location.search]);
+
+  useEffect(() => {
+    if (userLocation && !initialSearchPerformed.current) {
+      handleSearch(searchParams);
+      initialSearchPerformed.current = true;
+    }
+  }, [userLocation, searchParams]);
   
   useEffect(() => {
     // Load models when brand changes
@@ -111,18 +120,7 @@ const VehicleSearch = () => {
         ...(userLocation && { lat: userLocation.lat, lng: userLocation.lng })
       };
       
-      // Update URL with search params
-      const queryParams = new URLSearchParams();
-      
-      if (searchData.type !== 'all') queryParams.set('type', searchData.type);
-      if (searchData.brand) queryParams.set('brand', searchData.brand);
-      if (searchData.model) queryParams.set('model', searchData.model);
-      if (searchData.minPrice > 0) queryParams.set('minPrice', searchData.minPrice);
-      if (searchData.maxPrice < 10000000) queryParams.set('maxPrice', searchData.maxPrice);
-      if (searchData.showroomId) queryParams.set('showroomId', searchData.showroomId);
-      if (searchData.radius !== 25) queryParams.set('radius', searchData.radius);
-      
-      navigate(`/search?${queryParams.toString()}`, { replace: true });
+
       
       const results = await vehicleService.searchVehicles(searchData);
       setVehicles(results);
@@ -495,6 +493,20 @@ const VehicleSearch = () => {
                     >
                       View Details
                     </Link>
+                    <button
+                      onClick={() => toggleComparison(vehicle)}
+                      className={`block w-full py-2 mt-2 text-center rounded-md transition ${
+                        selectedVehicles.some(v => v._id === vehicle._id)
+                          ? 'bg-green-500 text-white'
+                          : 'bg-gray-200 text-gray-800 hover:bg-gray-300'
+                      }`}
+                    >
+                      {
+                        selectedVehicles.some(v => v._id === vehicle._id)
+                          ? 'Selected for Compare'
+                          : 'Add to Compare'
+                      }
+                    </button>
                   </div>
                 </div>
               ))}
@@ -540,13 +552,16 @@ const VehicleSearch = () => {
       </div>
       
       {/* Floating Compare Button (only show when vehicles are selected) */}
-      {vehicles.length > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 flex justify-center shadow-lg">
+      {selectedVehicles.length === 2 && (
+        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 flex justify-center shadow-lg items-center">
+          <div className="text-lg font-semibold">
+            Compare: {selectedVehicles[0].brand} {selectedVehicles[0].model} vs {selectedVehicles[1].brand} {selectedVehicles[1].model}
+          </div>
           <Link
             to="/compare"
-            className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition"
+            className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition ml-4"
           >
-            Compare Vehicles
+            Compare Now
           </Link>
         </div>
       )}

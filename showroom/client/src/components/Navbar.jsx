@@ -23,6 +23,7 @@ const Navbar = () => {
           {/* Desktop Navigation */}
           <div className="hidden md:flex space-x-6">
             <Link to="/search" className="hover:text-blue-200 transition">Search Vehicles</Link>
+            <Link to="/search" className="hover:text-blue-200 transition">View All Vehicles</Link>
             <Link to="/showrooms" className="hover:text-blue-200 transition">Showroom Locator</Link>
             <Link to="/compare" className="hover:text-blue-200 transition">Compare Vehicles</Link>
           </div>
@@ -32,7 +33,9 @@ const Navbar = () => {
             {isAuthenticated ? (
               <>
                 <span className="font-medium">Welcome, {user?.name}</span>
-                <Link to="/manage-showroom" className="hover:text-blue-200 transition">My Showroom</Link>
+                {(user?.role === 'dealer' || user?.role === 'admin') && (
+                  <Link to="/manage-showroom" className="hover:text-blue-200 transition">My Showroom</Link>
+                )}
                 <button onClick={handleLogout} className="hover:text-blue-200 transition">Logout</button>
               </>
             ) : (
@@ -67,12 +70,15 @@ const Navbar = () => {
         {isMenuOpen && (
           <div className="md:hidden py-4 space-y-3 pb-5">
             <Link to="/search" className="block hover:text-blue-200 transition">Search Vehicles</Link>
+            <Link to="/search" className="block hover:text-blue-200 transition">View All Vehicles</Link>
             <Link to="/showrooms" className="block hover:text-blue-200 transition">Showroom Locator</Link>
             <Link to="/compare" className="block hover:text-blue-200 transition">Compare Vehicles</Link>
             {isAuthenticated ? (
               <div className="space-y-2 pt-2 border-t border-blue-500">
                 <span className="block font-medium">Welcome, {user?.name}</span>
-                <Link to="/manage-showroom" className="block hover:text-blue-200 transition">My Showroom</Link>
+                {(user?.role === 'dealer' || user?.role === 'admin') && (
+                  <Link to="/manage-showroom" className="block hover:text-blue-200 transition">My Showroom</Link>
+                )}
                 <button onClick={handleLogout} className="block w-full text-left hover:text-blue-200 transition">Logout</button>
               </div>
             ) : (

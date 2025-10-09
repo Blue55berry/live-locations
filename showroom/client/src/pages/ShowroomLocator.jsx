@@ -27,22 +27,34 @@ const ShowroomLocator = () => {
     distance: 25 // in km
   });
 
+
+
+
   const mapRef = useRef(null);
 
-  useEffect(() => {
-    const initialize = async () => {
-      try {
-        const position = await getUserLocation();
-        setUserLocation(position);
-        fetchShowrooms(position);
-      } catch (error) {
-        console.error('Error getting location:', error);
-        toast.error('Could not access your location. Using default location.');
-        const defaultPosition = getDefaultLocation();
-        setUserLocation(defaultPosition);
-        fetchShowrooms(defaultPosition);
+  const initialize = async (force = false) => {
+    if (!force && userLocation) return;
+
+    setLoading(true);
+    try {
+      const position = await getUserLocation();
+      setUserLocation(position);
+      fetchShowrooms(position);
+      if (mapRef.current) {
+        mapRef.current.flyTo([position.lat, position.lng], 13);
       }
-    };
+    } catch (error) {
+      console.error('Error getting location:', error);
+      toast.error('Could not access your location. Using default location.');
+      const defaultPosition = getDefaultLocation();
+      setUserLocation(defaultPosition);
+      fetchShowrooms(defaultPosition);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     initialize();
   }, []);
 
@@ -125,6 +137,14 @@ const ShowroomLocator = () => {
                   <option value="50">50 km</option>
                   <option value="100">100 km</option>
                 </select>
+              </div>
+              <div>
+                <button 
+                  onClick={() => initialize(true)} 
+                  className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition"
+                >
+                  Find Nearby
+                </button>
               </div>
             </div>
           </div>
