@@ -74,12 +74,6 @@ exports.searchVehicles = async (req, res) => {
     if (Object.keys(req.query).length === 0) {
       return exports.getAllVehicles(req, res);
     }
-    const getQueryParam = (param) => {
-      if (Array.isArray(param)) {
-        return param[param.length - 1];
-      }
-      return param;
-    }
 
     const {
       type,
@@ -89,12 +83,9 @@ exports.searchVehicles = async (req, res) => {
       maxPrice,
       lat,
       lng,
-      distance = 50, // Default 50km radius
+      radius = 50, // Default 50km radius
       query
     } = req.query;
-
-    const singleMinPrice = getQueryParam(minPrice);
-    const singleMaxPrice = getQueryParam(maxPrice);
 
     
     // Build search filter
@@ -105,10 +96,17 @@ exports.searchVehicles = async (req, res) => {
     if (model) filter.model = { $regex: model, $options: 'i' };
     
     // Price range filter
-    if (singleMinPrice !== undefined || singleMaxPrice !== undefined) {
+    if (minPrice !== undefined || maxPrice !== undefined) {
       filter.price = {};
-      if (singleMinPrice !== undefined) filter.price.$gte = Number(singleMinPrice);
-      if (singleMaxPrice !== undefined) filter.price.$lte = Number(singleMaxPrice);
+      if (minPrice !== undefined && !isNaN(Number(minPrice))) {
+        filter.price.$gte = Number(minPrice);
+      }
+      if (maxPrice !== undefined && !isNaN(Number(maxPrice))) {
+        filter.price.$lte = Number(maxPrice);
+      }
+      if (Object.keys(filter.price).length === 0) {
+        delete filter.price;
+      }
     }
     
     // Full-text search
@@ -123,7 +121,7 @@ exports.searchVehicles = async (req, res) => {
     let vehicles;
     
     // Location based search
-    if (lat && lng && distance) {
+    if (lat && lng && radius) {
       // Find showrooms within the radius
       const showrooms = await Showroom.find({
         location: {
@@ -132,7 +130,7 @@ exports.searchVehicles = async (req, res) => {
               type: 'Point',
               coordinates: [parseFloat(lng), parseFloat(lat)]
             },
-            $maxDistance: parseFloat(distance) * 1000 // Convert km to meters
+            $maxDistance: parseFloat(radius) * 1000 // Convert km to meters
           }
         }
       }).select('_id');
@@ -163,7 +161,7 @@ exports.searchVehicles = async (req, res) => {
           showroomLocation[1], showroomLocation[0]
         );
         
-        if (distanceInKm <= distance) {
+        if (distanceInKm <= radius) {
           vehicleObj.distance = distanceInKm;
           vehiclesWithDistance.push(vehicleObj);
         }
@@ -180,6 +178,7 @@ exports.searchVehicles = async (req, res) => {
         .limit(50);
     }
     
+    res.set('Cache-Control', 'no-store');
     res.json(vehicles);
   } catch (error) {
     console.error('Error in searchVehicles:', error.message);
@@ -218,8 +217,7 @@ exports.getBrands = async (req, res) => {
     }
 
     const filter = type && type !== 'all' ? { type } : {};
-    const vehicles = await Vehicle.find(filter);
-    const brands = [...new Set(vehicles.map(v => v.brand))];
+    const brands = await Vehicle.distinct('brand', filter);
     res.json(brands.sort());
   } catch (error) {
     console.error('Error in getBrands:', error.message);
@@ -261,8 +259,7 @@ exports.getModels = async (req, res) => {
     if (type && type !== 'all') filter.type = type;
     if (brand) filter.brand = brand;
     
-    const vehicles = await Vehicle.find(filter);
-    const models = [...new Set(vehicles.map(v => v.model))];
+    const models = await Vehicle.distinct('model', filter);
     res.json(models.sort());
   } catch (error) {
     console.error('Error in getModels:', error.message);
@@ -363,7 +360,37 @@ exports.deleteVehicle = async (req, res) => {
 
     res.json({ message: 'Vehicle removed' });
   } catch (error) {
-    console.error('Error in deleteVehicle:', error.message);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// Upload images for a vehicle
+exports.uploadVehicleImages = async (req, res) => {
+  try {
+    const vehicle = await Vehicle.findById(req.params.id);
+
+    if (!vehicle) {
+      return res.status(404).json({ message: 'Vehicle not found' });
+    }
+
+    // Check ownership (similar to update/delete logic)
+    const showroom = await Showroom.findById(vehicle.showroom);
+    if (showroom.owner.toString() !== req.user.id && req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Not authorized to add images to this vehicle' });
+    }
+
+    if (req.files) {
+      const imagePaths = req.files.map(file => `/uploads/vehicles/${file.filename}`);
+      
+      vehicle.images = vehicle.images.concat(imagePaths);
+      await vehicle.save();
+
+      res.json(vehicle);
+    } else {
+      res.status(400).json({ message: 'No images uploaded' });
+    }
+  } catch (error) {
+    console.error('Error in uploadVehicleImages:', error.message);
     res.status(500).json({ message: 'Server error' });
   }
 };

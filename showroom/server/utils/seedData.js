@@ -44,7 +44,17 @@ const mockShowrooms = [
     hours: '9:00 AM - 7:00 PM',
     vehicleTypes: ['car', 'bike'],
     description: 'Premium Motors offers a wide range of luxury vehicles with exceptional service.'
-  }
+  },
+  // {
+  //   name: 'SAFETY MOTORS YAMAHA',
+  //   address: '270, 1, Erode Road, Ram Nagar, Perundurai, Tamil Nadu 638052',
+  //   city:'Erode',
+  //   state: 'Tamil Nadu',
+  //   location:{
+  //     type: 'point',
+  //     coordinates:[11.1085° N,77.3411° E]
+  //   },
+  // }
 ];
 
 // Car brands and models
@@ -116,9 +126,7 @@ const generateVehicles = (showrooms) => {
               price: basePrice + Math.floor(Math.random() * variance),
               showroom: showroom._id,
               images: [
-                `https://placeimg.com/640/480/${type === 'car' ? 'arch' : 'tech'}?t=${Math.random()}`,
-                `https://placeimg.com/640/480/${type === 'car' ? 'arch' : 'tech'}?t=${Math.random()}`,
-                `https://placeimg.com/640/480/${type === 'car' ? 'arch' : 'tech'}?t=${Math.random()}`
+                `https://via.placeholder.com/640x480.png?text=${encodeURIComponent(brand.name + ' ' + model)}`
               ],
               description: `The ${brand.name} ${model} offers exceptional performance and reliability. Visit ${showroom.name} for a test drive today.`,
               specifications: {

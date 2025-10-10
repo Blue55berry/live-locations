@@ -3,6 +3,14 @@ const router = express.Router();
 const { query } = require('express-validator');
 const vehicleController = require('../controllers/vehicleController');
 const auth = require('../middleware/auth');
+const upload = require('../middleware/upload');
+
+const takeLast = (value) => {
+  if (Array.isArray(value)) {
+    return value[value.length - 1];
+  }
+  return value;
+};
 
 // Get all vehicles
 router.get('/', vehicleController.getAllVehicles);
@@ -11,15 +19,15 @@ router.get('/', vehicleController.getAllVehicles);
 router.get(
   '/search',
   [
-    query('type').optional().isString(),
-    query('brand').optional().isString(),
-    query('model').optional().isString(),
-    query('minPrice').optional().isNumeric(),
-    query('maxPrice').optional().isNumeric(),
-    query('lat').optional().isNumeric(),
-    query('lng').optional().isNumeric(),
-    query('distance').optional().isNumeric(),
-    query('query').optional().isString(),
+    query('type').customSanitizer(takeLast).optional().isString(),
+    query('brand').customSanitizer(takeLast).optional().isString(),
+    query('model').customSanitizer(takeLast).optional().isString(),
+    query('minPrice').customSanitizer(takeLast).optional().isNumeric(),
+    query('maxPrice').customSanitizer(takeLast).optional().isNumeric(),
+    query('lat').customSanitizer(takeLast).optional().isNumeric(),
+    query('lng').customSanitizer(takeLast).optional().isNumeric(),
+    query('radius').customSanitizer(takeLast).optional().isNumeric(),
+    query('query').customSanitizer(takeLast).optional().isString(),
   ],
   vehicleController.searchVehicles
 );
@@ -27,14 +35,17 @@ router.get(
 // Get unique brands for a vehicle type
 router.get(
   '/brands',
-  [query('type').optional().isString()],
+  [query('type').customSanitizer(takeLast).optional().isString()],
   vehicleController.getBrands
 );
 
 // Get unique models for a brand
 router.get(
   '/models',
-  [query('type').optional().isString(), query('brand').optional().isString()],
+  [
+    query('type').customSanitizer(takeLast).optional().isString(),
+    query('brand').customSanitizer(takeLast).optional().isString()
+  ],
   vehicleController.getModels
 );
 
@@ -43,6 +54,10 @@ router.get('/:id', vehicleController.getVehicleById);
 
 // Create new vehicle (dealer only)
 router.post('/', auth, vehicleController.createVehicle);
+
+// Upload images for a vehicle
+router.post('/:id/images', upload, vehicleController.uploadVehicleImages);
+
 
 // Update vehicle (dealer only)
 router.put('/:id', auth, vehicleController.updateVehicle);
