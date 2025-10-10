@@ -91,3 +91,16 @@ export const getDirectionsUrl = (start, end) => {
   
   return `https://www.openstreetmap.org/directions?route=${start.lat}%2C${start.lng}%3B${end[1]}%2C${end[0]}`;
 };
+
+/**
+ * Returns a Google Maps search URL for the provided coordinates.
+ * This opens the location in the Google Maps web or mobile app.
+ * @param {Array} coordinates - [lng, lat]
+ * @returns {string} Google Maps search URL
+ */
+export const getGoogleMapsUrl = (coordinates) => {
+  if (!coordinates || coordinates.length !== 2) return '';
+
+  const [lng, lat] = coordinates;
+  return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+};

@@ -1,10 +1,16 @@
-import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useState, useEffect, useContext } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { AuthContext } from '../contexts/AuthContext';
+import { useComparison } from '../contexts/ComparisonContext';
 import vehicleService from '../services/vehicleService';
 import toast from 'react-hot-toast';
+import { getVehicleImage } from '../utils/vehicleImages';
 
 const VehicleDetails = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const { isAuthenticated } = useContext(AuthContext);
+  const { selectedVehicles, toggleComparison } = useComparison();
   const [vehicle, setVehicle] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -80,10 +86,7 @@ const VehicleDetails = () => {
     );
   }
   
-  // Default placeholder image if no images available
-  const images = vehicle.images && vehicle.images.length > 0 
-    ? vehicle.images 
-    : ['/placeholder-vehicle.jpg'];
+  const images = [getVehicleImage(vehicle.brand, vehicle.model)];
   
   return (
     <div className="container mx-auto px-4 py-8">
@@ -266,7 +269,7 @@ const VehicleDetails = () => {
               <div key={similarVehicle._id} className="bg-white rounded-lg shadow-md overflow-hidden">
                 <div className="h-48 overflow-hidden">
                   <img
-                    src={similarVehicle.images?.[0] || '/placeholder-vehicle.jpg'}
+                    src={getVehicleImage(similarVehicle.brand, similarVehicle.model)}
                     alt={`${similarVehicle.brand} ${similarVehicle.model}`}
                     className="w-full h-full object-cover"
                   />
@@ -296,12 +299,32 @@ const VehicleDetails = () => {
       
       {/* Add to Compare Button (Fixed at Bottom) */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 flex justify-center shadow-lg">
-        <Link 
-          to={`/compare?vehicleId=${id}`}
-          className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition"
+        <button
+          onClick={() => {
+            if (!isAuthenticated) {
+              toast.error("Please log in or register to compare vehicles.");
+              navigate('/register');
+            } else {
+              toggleComparison(vehicle);
+              toast.success(
+                `${vehicle.brand} ${vehicle.model} ${
+                  selectedVehicles.some((v) => v._id === vehicle._id)
+                    ? 'removed from'
+                    : 'added to'
+                } comparison.`
+              );
+            }
+          }}
+          className={`px-6 py-2 rounded-md transition ${
+            selectedVehicles.some((v) => v._id === vehicle._id)
+              ? 'bg-red-500 text-white hover:bg-red-600'
+              : 'bg-blue-600 text-white hover:bg-blue-700'
+          }`}
         >
-          Add to Compare
-        </Link>
+          {selectedVehicles.some((v) => v._id === vehicle._id)
+            ? 'Remove from Compare'
+            : 'Add to Compare'}
+        </button>
       </div>
     </div>
   );

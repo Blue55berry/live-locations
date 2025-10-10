@@ -31,6 +31,9 @@ const Footer = () => {
                 <Link to="/compare" className="text-gray-400 hover:text-white transition">Compare Vehicles</Link>
               </li>
               <li>
+                <Link to="/variables" className="text-gray-400 hover:text-white transition">NHTSA Variables</Link>
+              </li>
+              <li>
                 <Link to="/register" className="text-gray-400 hover:text-white transition">Register</Link>
               </li>
             </ul>

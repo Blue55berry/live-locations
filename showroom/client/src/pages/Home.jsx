@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import vehicleService from "../services/vehicleService";
+import { getVehicleImage } from "../utils/vehicleImages";
+// import img from '../../public/images/desktop-wallpaper-machindra-thar-thar-car.jpg'
 
 const Home = () => {
   const [featuredVehicles, setFeaturedVehicles] = useState([]);
@@ -25,12 +27,21 @@ const Home = () => {
   return (
     <div>
       {/* Hero Section */}
-      <section className="bg-gradient-to-r from-blue-600 to-blue-800 text-white py-20">
-        <div className="container mx-auto px-4 text-center">
-          <h1 className="text-4xl md:text-5xl font-bold mb-6">
+      <section
+        // className="bg-gradient-to-r bg-gray-600 to-blue-800 text-white py-10"
+       
+      >
+      
+        <div className="container mx-auto px-4 text-center bg-black bg-opacity-50  py-48"  style={{
+          backgroundImage: "url('/images/vehicles/thar.jpg')",
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+          backgroundRepeat: "no-repeat",
+        }}>
+          <h1 className="text-4xl md:text-5xl font-bold mb-6 text-white">
             Find Your Perfect Vehicle at the Best Showrooms
           </h1>
-          <p className="text-xl mb-8 max-w-3xl mx-auto">
+          <p className="text-xl mb-8 max-w-3xl mx-auto text-white">
             Discover nearby showrooms with real-time inventory, compare prices,
             and find the best deals on cars and bikes.
           </p>
@@ -43,7 +54,7 @@ const Home = () => {
             </Link>
             <Link
               to="/showrooms"
-              className="bg-transparent hover:bg-blue-700 border-2 border-white font-bold px-6 py-3 rounded-lg transition"
+              className="bg-transparent hover:bg-white text-white hover:text-black border-2 border-white font-bold px-6 py-3 rounded-lg transition"
             >
               Find Nearby Showrooms
             </Link>
@@ -169,7 +180,7 @@ const Home = () => {
                 >
                   <div className="h-48 overflow-hidden">
                     <img
-                      src={vehicle.images[0] || "/placeholder-vehicle.jpg"}
+                      src={getVehicleImage(vehicle.brand, vehicle.model)}
                       alt={`${vehicle.brand} ${vehicle.model}`}
                       className="w-full h-full object-cover"
                     />

@@ -2,7 +2,7 @@ import { useContext } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { AuthContext } from '../contexts/AuthContext';
 
-const ProtectedRoute = ({ children, requiredRole }) => {
+const ProtectedRoute = ({ children, requiredRole, redirectTo = '/login' }) => {
   const { user, isAuthenticated, loading } = useContext(AuthContext);
   const location = useLocation();
   
@@ -17,7 +17,7 @@ const ProtectedRoute = ({ children, requiredRole }) => {
   
   // If not authenticated, redirect to login
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return <Navigate to={redirectTo} state={{ from: location }} replace />;
   }
   
   // Check for required role if specified

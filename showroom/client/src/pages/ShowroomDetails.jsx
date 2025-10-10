@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import showroomService from "../services/showroomService";
 import toast from "react-hot-toast";
+import { getGoogleMapsUrl } from "../utils/mapUtils";
+import { getVehicleImage } from "../utils/vehicleImages";
 
 const ShowroomDetails = () => {
   const { id } = useParams();
@@ -18,9 +20,8 @@ const ShowroomDetails = () => {
         const showroomData = await showroomService.getShowroomById(id);
         setShowroom(showroomData);
 
-        // Get vehicles for this showroom
         const vehiclesData = await showroomService.getShowroomVehicles(id);
-        setVehicles(vehiclesData.vehicles);
+        setVehicles(vehiclesData?.vehicles || []);
       } catch (error) {
         console.error("Error fetching showroom details:", error);
         setError("Failed to load showroom details. Please try again.");
@@ -33,12 +34,10 @@ const ShowroomDetails = () => {
   }, [id]);
 
   const handleGetDirections = () => {
-    if (showroom && showroom.location) {
-      const coords = showroom.location.coordinates;
-      window.open(
-        `https://www.google.com/maps/dir/?api=1&destination=${coords[1]},${coords[0]}`,
-        "_blank"
-      );
+    if (showroom?.location?.coordinates) {
+      const [lng, lat] = showroom.location.coordinates;
+      const url = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+      window.open(url, "_blank");
     } else {
       toast.error("Showroom location information is not available");
     }
@@ -69,6 +68,7 @@ const ShowroomDetails = () => {
 
   return (
     <div className="container mx-auto px-4 py-8">
+      {/* Back Link */}
       <div className="mb-6">
         <Link
           to="/showrooms"
@@ -79,7 +79,6 @@ const ShowroomDetails = () => {
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg"
           >
             <path
               strokeLinecap="round"
@@ -92,8 +91,8 @@ const ShowroomDetails = () => {
         </Link>
       </div>
 
+      {/* Showroom Header */}
       <div className="bg-white shadow-lg rounded-lg overflow-hidden">
-        {/* Showroom Header */}
         <div className="p-6 bg-blue-600 text-white">
           <h1 className="text-3xl font-bold mb-2">{showroom.name}</h1>
           <p>
@@ -101,58 +100,31 @@ const ShowroomDetails = () => {
           </p>
         </div>
 
-        {/* Showroom Details */}
+        {/* Showroom Info */}
         <div className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            {/* Contact */}
             <div>
               <h3 className="text-gray-500 text-sm font-medium mb-1">
                 Contact
               </h3>
               <div className="space-y-2">
-                <p className="flex items-center">
-                  <svg
-                    className="w-4 h-4 mr-2 text-blue-600"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-                    />
-                  </svg>
-                  {showroom.phone}
-                </p>
-                <p className="flex items-center">
-                  <svg
-                    className="w-4 h-4 mr-2 text-blue-600"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                    />
-                  </svg>
-                  {showroom.email}
-                </p>
+                {showroom.phone && <p>📞 {showroom.phone}</p>}
+                {showroom.email && <p>📧 {showroom.email}</p>}
               </div>
             </div>
 
+            {/* Hours */}
             <div>
               <h3 className="text-gray-500 text-sm font-medium mb-1">Hours</h3>
               <p>{showroom.hours || "9:00 AM - 7:00 PM"}</p>
             </div>
 
+            {/* Vehicle Types */}
             <div>
               <h3 className="text-gray-500 text-sm font-medium mb-1">Types</h3>
               <div className="flex space-x-2">
-                {showroom.vehicleTypes.map((type) => (
+                {showroom.vehicleTypes?.map((type) => (
                   <span
                     key={type}
                     className="inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded"
@@ -164,6 +136,7 @@ const ShowroomDetails = () => {
             </div>
           </div>
 
+          {/* Description */}
           {showroom.description && (
             <div className="mb-8">
               <h3 className="text-lg font-semibold mb-2">About</h3>
@@ -171,7 +144,8 @@ const ShowroomDetails = () => {
             </div>
           )}
 
-          {showroom.popularBrands && showroom.popularBrands.length > 0 && (
+          {/* Popular Brands */}
+          {showroom.popularBrands?.length > 0 && (
             <div className="mb-8">
               <h3 className="text-lg font-semibold mb-2">Popular Brands</h3>
               <div className="flex flex-wrap gap-2">
@@ -187,47 +161,13 @@ const ShowroomDetails = () => {
             </div>
           )}
 
+          {/* Action Buttons */}
           <div className="flex space-x-4 mb-8">
             <button
               onClick={handleGetDirections}
-              className="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition flex items-center"
+              className="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition"
             >
-              <svg
-                className="w-5 h-5 mr-1"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                />
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                />
-              </svg>
               Get Directions
-            </button>
-            <button className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition flex items-center">
-              <svg
-                className="w-5 h-5 mr-1"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-                />
-              </svg>
-              Contact Showroom
             </button>
           </div>
         </div>
@@ -257,7 +197,6 @@ const ShowroomDetails = () => {
             </button>
           </div>
 
-          {/* Tab Content */}
           <div className="p-6">
             {/* Vehicles Tab */}
             {activeTab === "vehicles" && (
@@ -271,9 +210,7 @@ const ShowroomDetails = () => {
                       >
                         <div className="h-48 overflow-hidden">
                           <img
-                            src={
-                              vehicle.images?.[0] || "/placeholder-vehicle.jpg"
-                            }
+                            src={getVehicleImage(vehicle.brand, vehicle.model)}
                             alt={`${vehicle.brand} ${vehicle.model}`}
                             className="w-full h-full object-cover"
                           />
@@ -285,12 +222,12 @@ const ShowroomDetails = () => {
                           <div className="flex justify-between mb-2">
                             <span className="text-gray-600">Price:</span>
                             <span className="font-semibold">
-                              ₹{vehicle.price.toLocaleString()}
+                              ₹{vehicle.price?.toLocaleString() || "-"}
                             </span>
                           </div>
                           <div className="flex justify-between mb-3">
                             <span className="text-gray-600">Year:</span>
-                            <span>{vehicle.year}</span>
+                            <span>{vehicle.year || "-"}</span>
                           </div>
                           <Link
                             to={`/vehicle/${vehicle._id}`}
@@ -303,7 +240,6 @@ const ShowroomDetails = () => {
                     ))}
                   </div>
                 ) : (
-                  // Continuing client/src/pages/ShowroomDetails.jsx
                   <div className="text-center py-8">
                     <p className="text-gray-500 mb-4">
                       No vehicles are currently available at this showroom.
@@ -323,17 +259,20 @@ const ShowroomDetails = () => {
             {activeTab === "map" && (
               <div>
                 <div
-                  className="bg-gray-100 h-96 rounded-lg mb-4 relative"
-                  id="map-container"
+                  className="bg-gray-100 h-96 rounded-lg mb-4 flex flex-col items-center justify-center"
+                  onClick={handleGetDirections}
                 >
-                  {/* This is where we would render the Google Map */}
-                  {/* For simplicity, we're just showing a placeholder here */}
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <p className="text-gray-500">
-                      Map loading... (In a real app, this would show an actual
-                      Google Map)
+                  <p className="text-gray-500">
+                    {showroom.location?.coordinates
+                      ? "Click to open in Google Maps"
+                      : "Location not available"}
+                  </p>
+                  {showroom.location?.coordinates && (
+                    <p className="text-sm text-gray-400 mt-2">
+                      Lat: {showroom.location.coordinates[1].toFixed(6)}, Lng:{" "}
+                      {showroom.location.coordinates[0].toFixed(6)}
                     </p>
-                  </div>
+                  )}
                 </div>
 
                 <div className="mt-4">
@@ -341,32 +280,6 @@ const ShowroomDetails = () => {
                   <p className="text-gray-700 mb-4">
                     {showroom.address}, {showroom.city}, {showroom.state}
                   </p>
-
-                  <button
-                    onClick={handleGetDirections}
-                    className="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition flex items-center"
-                  >
-                    <svg
-                      className="w-5 h-5 mr-1"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                      />
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                      />
-                    </svg>
-                    Get Directions
-                  </button>
                 </div>
               </div>
             )}
@@ -374,7 +287,7 @@ const ShowroomDetails = () => {
         </div>
       </div>
 
-      {/* Add call-to-action button */}
+      {/* Call-to-action */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 flex justify-center shadow-lg">
         <Link
           to={`/search?showroomId=${showroom._id}`}

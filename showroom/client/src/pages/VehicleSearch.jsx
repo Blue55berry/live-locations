@@ -1,13 +1,16 @@
 // client/src/pages/VehicleSearch.jsx
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useContext } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import vehicleService from '../services/vehicleService';
 import { getUserLocation, getDefaultLocation } from '../utils/mapUtils';
 import toast from 'react-hot-toast';
 import { useComparison } from '../contexts/ComparisonContext';
+import { getVehicleImage } from '../utils/vehicleImages';
+import { AuthContext } from '../contexts/AuthContext';
 
 const VehicleSearch = () => {
   const { selectedVehicles, toggleComparison } = useComparison();
+  const { isAuthenticated } = useContext(AuthContext);
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useState({
@@ -450,7 +453,7 @@ const VehicleSearch = () => {
                 <div key={vehicle._id} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition">
                   <div className="h-48 overflow-hidden relative">
                     <img
-                      src={vehicle.images?.[0] || '/images/placeholder-vehicle.jpg'}
+                      src={getVehicleImage(vehicle.brand, vehicle.model)}
                       alt={`${vehicle.brand} ${vehicle.model}`}
                       className="w-full h-full object-cover"
                     />
@@ -494,7 +497,14 @@ const VehicleSearch = () => {
                       View Details
                     </Link>
                     <button
-                      onClick={() => toggleComparison(vehicle)}
+                      onClick={() => {
+                        if (!isAuthenticated) {
+                          toast.error("Please log in or register to compare vehicles.");
+                          navigate('/register');
+                        } else {
+                          toggleComparison(vehicle);
+                        }
+                      }}
                       className={`block w-full py-2 mt-2 text-center rounded-md transition ${
                         selectedVehicles.some(v => v._id === vehicle._id)
                           ? 'bg-green-500 text-white'

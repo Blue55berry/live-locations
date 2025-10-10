@@ -16,6 +16,8 @@ import VehicleComparison from './pages/VehicleComparison';
 import ShowroomManagement from './pages/ShowroomManagement';
 import VehicleDetails from './pages/VehicleDetails';
 import ShowroomDetails from './pages/ShowroomDetails';
+import VehicleListing from './pages/VehicleListing';
+import NhtsaVariables from './pages/NhtsaVariables';
 import NotFound from './pages/NotFound';
 
 // Components
@@ -35,8 +37,17 @@ function App() {
               <Route path="register" element={<Registration />} />
               <Route path="login" element={<Login />} />
               <Route path="search" element={<VehicleSearch />} />
+              <Route path="vehicles" element={<VehicleListing />} />
+              <Route path="variables" element={<NhtsaVariables />} />
               <Route path="showrooms" element={<ShowroomLocator />} />
-              <Route path="compare" element={<VehicleComparison />} />
+              <Route
+                path="compare"
+                element={
+                  <ProtectedRoute redirectTo="/register">
+                    <VehicleComparison />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="manage-showroom"
                 element={

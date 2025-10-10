@@ -75,6 +75,16 @@ const deleteVehicle = async (id) => {
   return response.data;
 };
 
+// Upload images for a vehicle
+const uploadVehicleImages = async (id, formData) => {
+  const response = await axiosInstance.post(`/${id}/images`, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  });
+  return response.data;
+};
+
 // Get brands for a vehicle type
 const getBrands = async (vehicleType) => {
   const response = await axiosInstance.get(`/brands?type=${vehicleType}`);

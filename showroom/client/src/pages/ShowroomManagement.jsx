@@ -49,6 +49,11 @@ const ShowroomManagement = () => {
     },
     showroom: "",
   });
+  const [vehicleImages, setVehicleImages] = useState(null);
+
+  const handleImageChange = (e) => {
+    setVehicleImages(e.target.files);
+  };
 
   // Check if user is authorized
   useEffect(() => {
@@ -203,24 +208,33 @@ const ShowroomManagement = () => {
     e.preventDefault();
 
     try {
-      // Convert string arrays for specifications
+      // Step 1: Create vehicle with text data
       const processedForm = {
         ...vehicleForm,
         specifications: {
           ...vehicleForm.specifications,
-          colors: vehicleForm.specifications.colors
-            .split(",")
-            .map((color) => color.trim()),
-          features: vehicleForm.specifications.features
-            .split(",")
-            .map((feature) => feature.trim()),
+          colors: vehicleForm.specifications.colors.split(",").map((color) => color.trim()),
+          features: vehicleForm.specifications.features.split(",").map((feature) => feature.trim()),
         },
         showroom: selectedShowroom._id,
       };
 
       const newVehicle = await vehicleService.createVehicle(processedForm);
 
-      setVehicles([newVehicle, ...vehicles]);
+      // Step 2: If there are images, upload them
+      if (vehicleImages && vehicleImages.length > 0) {
+        const imageFormData = new FormData();
+        for (let i = 0; i < vehicleImages.length; i++) {
+          imageFormData.append('images', vehicleImages[i]);
+        }
+        
+        const updatedVehicle = await vehicleService.uploadVehicleImages(newVehicle._id, imageFormData);
+        setVehicles([updatedVehicle, ...vehicles]);
+      } else {
+        setVehicles([newVehicle, ...vehicles]);
+      }
+
+      // Reset form
       setVehicleForm({
         type: "car",
         brand: "",
@@ -239,6 +253,9 @@ const ShowroomManagement = () => {
         },
         showroom: selectedShowroom._id,
       });
+      setVehicleImages(null);
+      // This is a bit of a hack to clear the file input visually
+      document.querySelector('input[type="file"][name="images"]').value = "";
 
       toast.success("Vehicle added successfully!");
     } catch (error) {
@@ -791,6 +808,20 @@ const ShowroomManagement = () => {
                       className="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Images (up to 5)
+                  </label>
+                  <input
+                    type="file"
+                    name="images"
+                    multiple
+                    onChange={handleImageChange}
+                    accept="image/png, image/jpeg, image/gif"
+                    className="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
                 </div>
 
                 <div>
